@@ -1,0 +1,44 @@
+@import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;600&family=Sora:wght@600&display=swap");
+@import "tailwindcss";
+
+body {
+  margin: 0;
+  color: #eef0ff;
+  font-family: Manrope, sans-serif;
+  background: radial-gradient(ellipse at 50% 0%, #2b2f7a, #12153a 60%) fixed #12153a;
+}
+.display { font-family: Sora, sans-serif; letter-spacing: -0.02em; }
+
+/* ghoomta hua knowledge sphere */
+.orb {
+  position: relative; width: 140px; height: 140px; flex-shrink: 0; border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff, #8b9cff 30%, #3b2f9e 70%);
+  box-shadow: 0 0 60px #7c8cff66;
+}
+.orb span {
+  position: absolute; inset: 32% -22%; border: 1px solid #ffd58acc; border-radius: 50%;
+  animation: orbit 9s linear infinite;
+}
+.orb span:nth-child(2) { rotate: 60deg; animation-duration: 13s; }
+.orb span:nth-child(3) { rotate: 120deg; animation-duration: 17s; }
+.orb-small { width: 28px; height: 28px; box-shadow: 0 0 14px #7c8cff88; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .orb span { animation: none; } }
+
+.chip { border: 1px solid #ffffff26; background: #ffffff0d; border-radius: 999px; padding: 10px 18px; font-size: 14px; }
+.chip:hover { border-color: #ffd58a; }
+.bubble { background: #5b63e6; border-radius: 22px 22px 6px 22px; padding: 12px 18px; }
+.composer { border: 1px solid #ffffff26; background: #ffffff12; border-radius: 999px; padding: 6px; }
+.composer:focus-within { border-color: #ffd58a; box-shadow: 0 0 0 4px #ffd58a22; }
+button:focus-visible { outline: 2px solid #ffd58a; outline-offset: 2px; }
+button { cursor: pointer; }
+
+/* AI ke jawab ka format */
+.md { line-height: 1.7; overflow-wrap: anywhere; }
+.md p, .md ul, .md ol, .md pre { margin-bottom: 12px; }
+.md h1, .md h2, .md h3 { font-weight: 600; margin: 16px 0 8px; }
+.md ul { list-style: disc; padding-left: 22px; }
+.md ol { list-style: decimal; padding-left: 22px; }
+.md code { background: #00000040; border-radius: 6px; padding: 2px 6px; font-size: 0.9em; }
+.md pre { background: #080a22; border-radius: 12px; padding: 14px; overflow-x: auto; }
+.md pre code { background: none; padding: 0; }
