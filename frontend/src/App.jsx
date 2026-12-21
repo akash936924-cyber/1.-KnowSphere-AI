@@ -7,6 +7,8 @@ const IDEAS = [
   "DSA padhne ka 7 din ka plan banao",
 ];
 
+const API = "http://127.0.0.1:8000";
+
 function Orb({ small }) {
   return (
     <div className={small ? "orb orb-small" : "orb"} aria-hidden="true">
@@ -21,6 +23,54 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const end = useRef(null);
 
+  const [chats, setChats] = useState([]);
+  const [chatId, setChatId] = useState(null);
+  const [menu, setMenu] = useState(false); // mobile pe sidebar
+
+  async function loadChats() {
+    try {
+      const res = await fetch(`${API}/chats`);
+      if (res.ok) setChats(await res.json());
+    } catch {
+      // backend band hai: list jaisi hai waisi rahegi
+    }
+  }
+
+  useEffect(() => {
+    loadChats();
+  }, []);
+
+  async function openChat(id) {
+    if (loading) return;
+    try {
+      const res = await fetch(`${API}/chats/${id}`);
+      if (!res.ok) return;
+      setMessages(await res.json());
+      setChatId(id);
+      setMenu(false);
+    } catch {
+      alert("Chat nahi khuli. Backend check karo.");
+    }
+  }
+
+  function newChat() {
+    setChatId(null);
+    setMessages([]);
+    setMenu(false);
+  }
+
+  async function removeChat(id) {
+    if (!window.confirm("Ye chat delete karni hai?")) return;
+    try {
+      const res = await fetch(`${API}/chats/${id}`, { method: "DELETE" });
+      if (!res.ok) return;
+      if (id === chatId) newChat();
+      loadChats();
+    } catch {
+      alert("Chat delete nahi hui. Backend check karo.");
+    }
+  }
+
   // naya message aate hi neeche scroll
   useEffect(() => {
     end.current?.scrollIntoView({ behavior: "smooth" });
@@ -34,13 +84,16 @@ export default function App() {
     setLoading(true);
     let answer;
     try {
-      const res = await fetch("http://127.0.0.1:8000/chat", {
+      const res = await fetch(`${API}/chat`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: question, history: messages }),
+        body: JSON.stringify({ message: question, chat_id: chatId }),
       });
       if (!res.ok) throw new Error();
-      answer = (await res.json()).reply;
+      const data = await res.json();
+      answer = data.reply;
+      setChatId(data.chat_id);
+      loadChats();
     } catch {
       answer = "Jawab nahi aa paya. Backend aur Ollama chalu hain ya nahi, check karo.";
     }
@@ -49,18 +102,47 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-dvh flex-col">
+    <div className="flex h-dvh">
+      <aside
+        className={`${menu ? "flex" : "hidden"} w-64 shrink-0 flex-col border-r border-white/10 p-3 md:flex`}
+      >
+        <button onClick={newChat} disabled={loading} className="chip disabled:opacity-40">
+          + New chat
+        </button>
+        <nav className="mt-4 flex-1 overflow-y-auto">
+          {chats.map((c) => (
+            <div
+              key={c.id}
+              className={`mb-1 flex items-center rounded-xl ${c.id === chatId ? "bg-white/15" : "hover:bg-white/5"}`}
+            >
+              <button
+                onClick={() => openChat(c.id)}
+                disabled={loading}
+                className="min-w-0 flex-1 truncate px-3 py-2 text-left text-sm"
+              >
+                {c.title}
+              </button>
+              <button
+                onClick={() => removeChat(c.id)}
+                disabled={loading}
+                aria-label={`Delete ${c.title}`}
+                className="px-3 py-2 text-white/50 hover:text-red-300"
+              >
+                ✕
+              </button>
+            </div>
+          ))}
+        </nav>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex items-center justify-between border-b border-white/10 px-5 py-3">
         <div className="flex items-center gap-3">
           <Orb small />
           <span className="display text-lg font-semibold">KnowSphere AI</span>
         </div>
-        <button
-          onClick={() => setMessages([])}
-          disabled={loading}
-          className="rounded-full border border-white/20 px-4 py-1.5 text-sm hover:bg-white/10 disabled:opacity-40"
-        >
-          New chat
+        <button onClick={() => setMenu(!menu)} className="chip md:hidden">
+          Chats
         </button>
       </header>
 
@@ -125,6 +207,7 @@ export default function App() {
           </button>
         </div>
       </footer>
+      </div>
     </div>
   );
 }
