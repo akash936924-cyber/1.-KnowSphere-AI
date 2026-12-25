@@ -1,11 +1,29 @@
 import os
 
+from dotenv import load_dotenv
+
+load_dotenv(override=True)  # backend/.env file ki value sabse upar rahegi
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from ollama import chat
 from pydantic import BaseModel
 from sqlalchemy import URL, ForeignKey, Text, create_engine, delete, select, text, update
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+
+from tools import calculator, get_current_time
+
+# ---------- AI model ----------
+# Gemini tabhi chalega jab library, key aur model naam teeno mile; warna Ollama
+try:
+    from google import genai
+    from google.genai import types
+except ImportError:
+    genai = None
+
+GEMINI_KEY = os.environ.get("GEMINI_API_KEY")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL")
+gemini = genai.Client(api_key=GEMINI_KEY) if genai and GEMINI_KEY and GEMINI_MODEL else None
 
 # ---------- Database ----------
 # password code mein nahi likhte, warna GitHub pe chala jayega
@@ -64,6 +82,32 @@ SYSTEM = (
     "If you are not sure, say so."
 )
 
+def gemini_reply(messages):
+    contents = [
+        types.Content(
+            role="model" if m["role"] == "assistant" else "user",
+            parts=[types.Part(text=m["content"])],
+        )
+        for m in messages if m["role"] != "system"
+    ]
+    res = gemini.models.generate_content(
+        model=GEMINI_MODEL,
+        contents=contents,
+        config=types.GenerateContentConfig(
+            system_instruction=SYSTEM,
+            tools=[calculator, get_current_time],  # Gemini zaroorat pe inhe chalata hai
+        ),
+    )
+    return res.text
+
+def get_reply(messages):
+    if gemini:
+        try:
+            return gemini_reply(messages)
+        except Exception as e:     # limit khatam, net band, galat model...
+            print("Gemini fail hua, Ollama chal raha hai:", str(e)[:200])
+    return chat(model="gemma3:1b", messages=messages).message.content
+
 class Question(BaseModel):
     message: str
     chat_id: int | None = None    # None matlab nayi chat
@@ -105,7 +149,7 @@ def ask(q: Question):
             messages.append({"role": role, "content": m.text})
         messages.append({"role": "user", "content": q.message})
 
-        reply = chat(model="gemma3:1b", messages=messages).message.content
+        reply = get_reply(messages)
 
         chat_id = q.chat_id
         if chat_id is None:       # pehla message hi chat ka naam banta hai
