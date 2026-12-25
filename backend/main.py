@@ -11,7 +11,7 @@ from pydantic import BaseModel
 from sqlalchemy import URL, ForeignKey, Text, create_engine, delete, select, text, update
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
-from tools import calculator, get_current_time
+from tools import calculator, get_current_time, get_weather
 
 # ---------- AI model ----------
 # Gemini tabhi chalega jab library, key aur model naam teeno mile; warna Ollama
@@ -95,7 +95,7 @@ def gemini_reply(messages):
         contents=contents,
         config=types.GenerateContentConfig(
             system_instruction=SYSTEM,
-            tools=[calculator, get_current_time],  # Gemini zaroorat pe inhe chalata hai
+            tools=[calculator, get_current_time, get_weather],  # Gemini zaroorat pe inhe chalata hai
         ),
     )
     return res.text

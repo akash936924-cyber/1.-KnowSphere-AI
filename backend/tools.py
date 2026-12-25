@@ -1,6 +1,9 @@
 import ast
+import json
 import operator
 from datetime import datetime, timedelta, timezone
+from urllib.parse import urlencode
+from urllib.request import urlopen
 
 _OPS = {
     ast.Add: operator.add, ast.Sub: operator.sub,
@@ -34,3 +37,29 @@ def get_current_time() -> str:
     print("[TOOL] get_current_time()")
     ist = timezone(timedelta(hours=5, minutes=30))
     return datetime.now(ist).strftime("%A, %d %B %Y, %I:%M %p IST")
+
+def _get_json(url, params):
+    with urlopen(url + "?" + urlencode(params), timeout=10) as r:
+        return json.load(r)
+
+def get_weather(city: str) -> str:
+    """Get the current weather of a city. Pass the city name in English.
+    If the user has not told the city, ask them for it instead of guessing."""
+    print(f"[TOOL] get_weather({city!r})")
+    try:
+        geo = _get_json("https://geocoding-api.open-meteo.com/v1/search",
+                        {"name": city, "count": 1})
+        if not geo.get("results"):
+            return "City not found"
+        place = geo["results"][0]
+        data = _get_json("https://api.open-meteo.com/v1/forecast", {
+            "latitude": place["latitude"],
+            "longitude": place["longitude"],
+            "current": "temperature_2m,relative_humidity_2m,wind_speed_10m",
+        })
+        c = data["current"]
+        return (f"{place['name']}: {c['temperature_2m']} C, "
+                f"humidity {c['relative_humidity_2m']}%, "
+                f"wind {c['wind_speed_10m']} km/h")
+    except Exception:
+        return "Weather service not available"
